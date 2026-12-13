@@ -1,6 +1,6 @@
 # soga-dev
 
-soga 节点后端（v2.17.1）的源码，支持 linux/amd64 与 linux/arm64。
+soga 节点后端（v2.17.4）的源码，支持 linux/amd64 与 linux/arm64。
 
 ## 一键安装
 
@@ -87,47 +87,43 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o sog
 
 第一条 `access_host` 是 IP、`host` 是域名，即直连 IP 并伪装 SNI；第二条是正常按域名访问。ClickHouse 模式对应新增 `access_host` 列，开启 `access_log_clickhouse_auto_create` 时会自动给旧表补上该列。
 
+开启 `ja4_clickhouse` 后，ClickHouse 模式的每条访问记录还会带上用户客户端的 JA4 指纹（`ja4` 列），见下一节。
+
 ## JA4 指纹
 
-为每条完成了 TLS / REALITY 握手的连接记录一条客户端 [JA4 指纹](https://github.com/FoxIO-LLC/ja4)，不论对方是谁：通过认证的带上用户 ID，认证失败或始终没有认证的（扫描、探测）用户 ID 为 0。两个开关互相独立，默认都关闭，也不依赖 `access_log_enable`；都关闭时不挂握手回调。
+记录已认证用户的客户端 [JA4 指纹](https://github.com/FoxIO-LLC/ja4)，用来观察每个用户在用什么客户端。只记录通过认证的用户；认证失败、扫描和探测的连接不产生任何记录。两个开关互相独立，默认都关闭；都关闭时不挂握手回调。
 
 | 配置项 | 说明 |
 | --- | --- |
-| `ja4_logs_enable=true` | 以 INFO 级别写入程序日志 |
-| `ja4_clickhouse=true` | 写入远程 ClickHouse |
-| `ja4_clickhouse_table` | ClickHouse 表名，默认 `ja4_log` |
+| `ja4_logs_enable=true` | 用户通过认证时写一行程序日志（INFO 级别），每条连接一次 |
+| `ja4_clickhouse=true` | 在访问日志的 ClickHouse 表里多写一列 `ja4`，不单独建表 |
 
 程序日志的格式：
 
 ```
-ja4: t13d1516h2_8daaf6152771_e5627efa2ab1, user: 1001, remote: 1.2.3.4:51234, sni: www.example.com, port: 443, security: tls
-ja4: t13d131100_f57a46bbacb6_f50d94e863eb, user: 0, remote: 5.6.7.8:40022, sni: -, port: 443, security: tls
+ja4: t13d1516h2_8daaf6152771_d8a2da3f94cd, user: 1001, remote: 1.2.3.4:51234, sni: www.example.com, port: 443, security: tls
 ```
 
-ClickHouse 的地址、库、账号、批量大小和自动建表沿用 `access_log_clickhouse_*`（至少要配 `access_log_clickhouse_addr`），表结构如下，开启 `access_log_clickhouse_auto_create` 时自动创建：
+`ja4_clickhouse` 把指纹并入访问日志，所以需要访问日志本身写 ClickHouse（`access_log_enable=true`、`access_log_mode=clickhouse`）。每条访问记录带上该用户这条连接的指纹，没有 TLS 握手的会话（明文传输、原生 UDP）该列为空串：
+
+```
+{"time":1797187678,"network":"tcp","node_id":32,"user_id":1001,"user_ip":"1.2.3.4","access_host":"www.example.com","host":"www.example.com","dest_ip":"93.184.216.34","dest_port":443,"ja4":"t13d1516h2_8daaf6152771_d8a2da3f94cd"}
+```
+
+开启 `access_log_clickhouse_auto_create` 时自动给表补上 `ja4` 列；关闭自动建表的需要手工执行：
 
 ```sql
-CREATE TABLE ja4_log (
-    time DateTime,                    -- 握手时间
-    node_id String,                   -- 配置里的 node_id 原文
-    user_id Int64,                    -- 0 表示未认证
-    security LowCardinality(String),  -- tls 或 reality
-    ip String,
-    port UInt16,
-    server_port UInt16,               -- 被连接的监听端口
-    sni String,
-    ja4 String
-) ENGINE = MergeTree PARTITION BY toYYYYMMDD(time) ORDER BY (time, ja4)
+ALTER TABLE access_log ADD COLUMN IF NOT EXISTS ja4 String DEFAULT '' AFTER dest_port
 ```
 
-覆盖 tcp、ws、h2、grpc、xhttp 五种传输，以及 VMess、VLESS、Trojan、AnyTLS 四种协议的认证结果。需要注意：
+覆盖 tcp、ws、h2、grpc、xhttp 五种传输和 VMess、VLESS、Trojan、AnyTLS 四种协议，TLS 与 REALITY 都支持。需要注意：
 
-- 记录在认证结果出来时写出；握手后一直不发认证数据的连接，130 秒后按未认证写出，`time` 仍是握手时间；
-- 一条连接只记一次：多路复用的连接以第一次认证的用户为准；
-- 指纹可以被客户端伪造（例如用 uTLS 模仿浏览器），适合做统计和识别默认配置的扫描器，不适合作为可靠的拦截依据；
-- 套了 CDN 或反向代理时，拿到的是 CDN 的指纹和地址；
-- REALITY 认证失败、被转发到伪装站的连接按未认证记录；
-- 暂不支持 Hysteria（QUIC）；Shadowsocks、SSR 等没有 TLS 握手的协议不适用。
+- 本地文件模式（`access_log_mode=local`）的访问日志格式不变，不带指纹；
+- 访问日志的写入配置在进程启动后第一次写入时确定，修改 `ja4_clickhouse` 后需要重启 soga 才生效；
+- 指纹可以被客户端伪造（例如用 uTLS 模仿浏览器），适合做统计，不适合作为可靠的拦截依据；
+- 套了 CDN 或反向代理时，拿到的是 CDN 的指纹；
+- 暂不支持 Hysteria（QUIC）；Shadowsocks、SSR 等没有 TLS 握手的协议不适用；
+- v2.17.3 曾把指纹写入单独的 `ja4_log` 表并记录未认证连接，v2.17.4 起改为上述行为：`ja4_clickhouse_table` 不再使用，已有的 `ja4_log` 表不会再写入，可自行删除。
 
 ## 注意
 

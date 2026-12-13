@@ -45,7 +45,6 @@ func (v *R_n5ucb) tFdBaee6T(conn net.Conn) {
 	user, ok := v.lLSuDoo.Get(auth)
 	if !ok {
 		Log.V8GN5Stk(-4, "no auth: %v", auth)
-		reportFingerprint(conn, 0)
 		if len(v.dZfoV0aXHW) > 0 && v.lAmttzTO8b > 0 {
 			conn.SetReadDeadline(time.Time{})
 			v.xx3H26VL(conn, auth[:])
@@ -54,7 +53,7 @@ func (v *R_n5ucb) tFdBaee6T(conn net.Conn) {
 		}
 		return
 	}
-	reportFingerprint(conn, user.GetId())
+	fingerprint := userFingerprint(conn, user.GetId())
 	stop := context.AfterFunc(user.GetCtx(), func() { conn.Close() })
 	defer stop()
 	var length [2]byte
@@ -69,13 +68,13 @@ func (v *R_n5ucb) tFdBaee6T(conn net.Conn) {
 		}
 	}
 	conn.SetReadDeadline(time.Time{})
-	session := Session.NewServerFromInline(conn, func(stream *Session.CCXLCurYiT7) { v.handleAnyTLSStream(user, stream) }, &v.yO3uyY)
+	session := Session.NewServerFromInline(conn, func(stream *Session.CCXLCurYiT7) { v.handleAnyTLSStream(user, stream, fingerprint) }, &v.yO3uyY)
 	defer session.Close()
 	session.Run()
 }
 
 // handleAnyTLSStream 是原 func3 @0x1e69780 的具名恢复。
-func (v *R_n5ucb) handleAnyTLSStream(user *U.HaB1NEnqcph, stream *Session.CCXLCurYiT7) {
+func (v *R_n5ucb) handleAnyTLSStream(user *U.HaB1NEnqcph, stream *Session.CCXLCurYiT7, fingerprint string) {
 	defer stream.Close()
 	if err := stream.HandshakeSuccess(); err != nil {
 		Log.V8GN5Stk(-4, "handshake err: %v", err)
@@ -94,10 +93,10 @@ func (v *R_n5ucb) handleAnyTLSStream(user *U.HaB1NEnqcph, stream *Session.CCXLCu
 			Log.V8GN5Stk(-4, "new packet conn err: %v", err)
 			return
 		}
-		v.xR518G_hBbKv(J.MHLL7QOie(framed), framed)
+		v.xR518G_hBbKv(withFingerprint(J.MHLL7QOie(framed), fingerprint), framed)
 	} else {
 		framed := N.FromAnyTLSInline(counter, user, dest)
-		v.xR518G_hBbKv(J.MHLL7QOie(framed), framed)
+		v.xR518G_hBbKv(withFingerprint(J.MHLL7QOie(framed), fingerprint), framed)
 	}
 }
 

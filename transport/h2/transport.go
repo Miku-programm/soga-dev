@@ -42,12 +42,12 @@ type IwDQb32fnlH9 struct {
 	// handlerDone 在 HTTP 处理函数返回前置位（持写锁）。HTTP/2 的 ResponseWriter 在处理函数
 	// 返回后再 Flush/Write 会 panic，原代码未做防护，监听关闭后再关连接会让整个进程崩溃。
 	handlerDone bool
-	// 新增：承载该流的 TLS 连接上登记的 JA4 记录，未开启或 h2c 时为 nil。
-	pending *ja4.Pending
+	// 新增：承载该流的 TLS 连接握手时记下的 JA4 信息，未开启或 h2c 时为 nil。
+	record *ja4.Record
 }
 
-// JA4Pending 返回承载该流的 TLS 连接上登记的 JA4 记录（soga-dev 新增）。
-func (c *IwDQb32fnlH9) JA4Pending() *ja4.Pending { return c.pending }
+// JA4Record 返回承载该流的 TLS 连接握手时记下的 JA4 信息（soga-dev 新增）。
+func (c *IwDQb32fnlH9) JA4Record() *ja4.Record { return c.record }
 
 func (c *IwDQb32fnlH9) Read(p []byte) (int, error) { //0x18b4f60
 	c.RLock()
@@ -153,7 +153,7 @@ func (l *SNvD5V) dPjtzcKR(w http.ResponseWriter, r *http.Request) {
 		flusher.Flush()
 	}
 	ctx, cancel := context.WithCancel(l.u7tJdDFk5)
-	c := &IwDQb32fnlH9{oC5aEPzrec9w: w, px3ua9JUg: r, fRm48w2: Q.NewReader(r.Body), mot9aQsb62ts: l.O6B2qZ0p0.Addr(), zjpabCK: addr, g2MwZxLFm_YD: cancel, pending: ja4.FromContext(r.Context())}
+	c := &IwDQb32fnlH9{oC5aEPzrec9w: w, px3ua9JUg: r, fRm48w2: Q.NewReader(r.Body), mot9aQsb62ts: l.O6B2qZ0p0.Addr(), zjpabCK: addr, g2MwZxLFm_YD: cancel, record: ja4.FromContext(r.Context())}
 	// 原发送无select，保留满队列时的阻塞行为。
 	l.vTk17Wmts <- c
 	<-ctx.Done()

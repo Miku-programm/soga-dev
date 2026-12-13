@@ -31,6 +31,10 @@ func uQm8ubPKg() {
 	if c.PmIFLM && c.WO1HZMaFg6Mx == "clickhouse" && c.EuOaOO8qBn0Y > 0 {
 		logx.V8GN5Stk(4, "access_log_retention_hours does not work in %v mode, please clean the access log table by yourself (e.g. ALTER TABLE ... MODIFY TTL)", "clickhouse")
 	}
+	// soga-dev 新增：ja4_clickhouse 把指纹并入访问日志的 ClickHouse 表，访问日志不写 ClickHouse 时它没有去处。
+	if c.JA4ClickHouse && !(c.PmIFLM && c.WO1HZMaFg6Mx == "clickhouse") {
+		logx.TRTbrquD(4, "ja4_clickhouse 需要 access_log_enable=true 且 access_log_mode=clickhouse，当前不会写入 JA4 指纹")
+	}
 }
 
 // mQ5mMKnkLjl 对应地址 0x132a880。警告文本保留原字节及顺序。

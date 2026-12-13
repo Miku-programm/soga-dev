@@ -127,8 +127,8 @@ type Conn struct {
 
 	tmp [16]byte
 
-	// soga-dev 新增（原结构 1088 字节）：握手时登记的 JA4 记录，未开启时为 nil。
-	pending *ja4.Pending
+	// soga-dev 新增（原结构 1088 字节）：通过 REALITY 认证的客户端握手时记下的 JA4 信息，未开启时为 nil。
+	record *ja4.Record
 }
 
 // Access to net.Conn methods.

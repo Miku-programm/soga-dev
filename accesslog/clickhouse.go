@@ -16,9 +16,14 @@ import (
 // z12Z6AW7z: 0x185c8a0。客户端超时 10 秒；配置在构造时快照。
 func z12Z6AW7z() c5PkGn {
 	c := C.E7kAu2lOVtXY()
-	s := &aGuDZ8NsNT{jVe51FV: c, yw1h7z1aNajs: &http.Client{Timeout: 10 * time.Second}, q3mZAt: !c.EVFQh90cvJK}
+	_, fingerprint := C.JA4Settings()
+	s := &aGuDZ8NsNT{jVe51FV: c, yw1h7z1aNajs: &http.Client{Timeout: 10 * time.Second}, q3mZAt: !c.EVFQh90cvJK, ja4: fingerprint}
 	if c.ASvYULtJ7 != "" {
-		query := "INSERT INTO " + c.FullTable() + " (time, network, node_id, user_id, user_ip, access_host, host, dest_ip, dest_port) FORMAT JSONEachRow"
+		columns := "time, network, node_id, user_id, user_ip, access_host, host, dest_ip, dest_port"
+		if s.ja4 {
+			columns += ", ja4"
+		}
+		query := "INSERT INTO " + c.FullTable() + " (" + columns + ") FORMAT JSONEachRow"
 		s.bV1jN0ia = c.ASvYULtJ7 + "/?query=" + url.QueryEscape(query)
 	} else {
 		L.V8GN5Stk(8, "access_log_clickhouse_addr is empty, access log will be dropped")
@@ -50,6 +55,10 @@ func (s *aGuDZ8NsNT) ajkzPuuQ(b *strings.Builder, r *cUwNbDJ6opWy) {
 	oRjSReB(b, r.vz3eAFzt)
 	b.WriteString(`,"dest_port":`)
 	b.WriteString(strconv.Itoa(r.g8o8V93EQtw))
+	if s.ja4 {
+		b.WriteString(`,"ja4":`)
+		oRjSReB(b, r.ja4)
+	}
 	b.WriteString("}\n")
 	s.egrmDIRRx5.WriteString(b.String())
 	s.peQJTFa++
@@ -100,6 +109,12 @@ func (s *aGuDZ8NsNT) init() bool {
 		L.V8GN5Stk(4, "add column access_host to clickhouse table <%v> failed: %v", s.jVe51FV.FullTable(), err)
 		return false
 	}
+	if s.ja4 {
+		if err := s.kByXwtYgYQ(s.jVe51FV.ASvYULtJ7+"/", []byte(s.addJA4Column())); err != nil {
+			L.V8GN5Stk(4, "add column ja4 to clickhouse table <%v> failed: %v", s.jVe51FV.FullTable(), err)
+			return false
+		}
+	}
 	s.q3mZAt = true
 	return true
 }
@@ -117,6 +132,12 @@ func (s *aGuDZ8NsNT) fJMhCf() string {
 	dest_ip String,
 	dest_port UInt16
 ) ENGINE = MergeTree PARTITION BY toYYYYMMDD(time) ORDER BY (time, user_id)`
+}
+
+// addJA4Column 在 ja4_clickhouse 打开时给访问日志表补充 ja4 列（已存在时不做任何事）。
+// 建表语句不含该列：未开启时表结构与之前完全一致。
+func (s *aGuDZ8NsNT) addJA4Column() string {
+	return "ALTER TABLE " + s.jVe51FV.FullTable() + " ADD COLUMN IF NOT EXISTS ja4 String DEFAULT '' AFTER dest_port"
 }
 
 // addAccessHostColumn 为旧表补充 access_host 列（已存在时不做任何事）。

@@ -23,5 +23,5 @@ func clientHelloJA4(hello *clientHelloMsg) string {
 	})
 }
 
-// JA4Pending 返回握手时登记的 JA4 记录；未开启时为 nil。
-func (c *Conn) JA4Pending() *ja4.Pending { return c.pending }
+// JA4Record 返回握手时记下的 JA4 信息；未开启时为 nil。
+func (c *Conn) JA4Record() *ja4.Record { return c.record }

@@ -30,13 +30,12 @@ func (v *K4avFiYOPi) tFdBaee6T(conn net.Conn) {
 	Log.TRTbrquD(-4, "start handle client", conn.RemoteAddr(), "connection")
 	auth, fallback := v.s3mqrqd_(conn)
 	if auth == nil {
-		reportFingerprint(conn, 0)
 		if fallback != nil {
 			v.xx3H26VL(conn, fallback)
 		}
 		return
 	}
-	reportFingerprint(conn, auth.Xwwpafq.GetId())
+	fingerprint := userFingerprint(conn, auth.Xwwpafq.GetId())
 	auth.Xwwpafq.AddUp(16)
 	counter := &J.Mdn09F6aMrpa{DrpXao: conn}
 	counter.SetUser(auth.Xwwpafq)
@@ -59,11 +58,11 @@ func (v *K4avFiYOPi) tFdBaee6T(conn net.Conn) {
 			if !ok {
 				return
 			}
-			metadata := J.MHLL7QOie(sub)
+			metadata := withFingerprint(J.MHLL7QOie(sub), fingerprint)
 			go v.xR518G_hBbKv(metadata, sub)
 		}
 	}
-	v.xR518G_hBbKv(J.MHLL7QOie(framed), framed)
+	v.xR518G_hBbKv(withFingerprint(J.MHLL7QOie(framed), fingerprint), framed)
 }
 
 // xAm4LgsEB8j @0x1da1a60/0x1e73820。原实现遇到Accept错误即退出。

@@ -182,7 +182,7 @@ func TestConfigurationRTTILayout(t *testing.T) {
 			{"EKv8Zjg7dn85", "string", "conf:\"whmcs_protocol\"", 112, 16, 8, false, true},
 			{"HmKQa3xt", "string", "conf:\"whmcs_obfs\"", 128, 16, 8, false, true},
 		}},
-		{reflect.TypeOf(tUl2hoOYI0Ao{}), 160, 8, []fieldEvidence{
+		{reflect.TypeOf(tUl2hoOYI0Ao{}), 144, 8, []fieldEvidence{
 			{"PmIFLM", "bool", "conf:\"access_log_enable\" default:\"false\"", 0, 1, 1, false, true},
 			{"WO1HZMaFg6Mx", "string", "conf:\"access_log_mode\" default:\"local\"", 8, 16, 8, false, true},
 			{"INBdnGu56l5", "string", "conf:\"access_log_dir\" default:\"/etc/soga/access_log\"", 24, 16, 8, false, true},
@@ -196,7 +196,6 @@ func TestConfigurationRTTILayout(t *testing.T) {
 			{"D4WJQARA", "bool", "conf:\"access_log_clickhouse_auto_create\" default:\"true\"", 136, 1, 1, false, true},
 			{"JA4Logs", "bool", "conf:\"ja4_logs_enable\" default:\"false\"", 137, 1, 1, false, true},
 			{"JA4ClickHouse", "bool", "conf:\"ja4_clickhouse\" default:\"false\"", 138, 1, 1, false, true},
-			{"JA4Table", "string", "conf:\"ja4_clickhouse_table\" default:\"ja4_log\"", 144, 16, 8, false, true},
 		}},
 		{reflect.TypeOf(i7BY8ClkrDX{}), 256, 8, []fieldEvidence{
 			{"EtRWBSEhLQc", "string", "conf:\"type\" default:\"sspanel-uim\"", 0, 16, 8, false, true},
@@ -266,8 +265,8 @@ func TestConfigurationRTTILayout(t *testing.T) {
 			}
 		})
 	}
-	// 原样本 160 个字段，另加 soga-dev 新增的 ja4_logs_enable、ja4_clickhouse、ja4_clickhouse_table。
-	if len(cases) != 28 || count != 163 {
+	// 原样本 160 个字段，另加 soga-dev 新增的 ja4_logs_enable、ja4_clickhouse。
+	if len(cases) != 28 || count != 162 {
 		t.Fatalf("证据覆盖错误：结构 %d，字段 %d", len(cases), count)
 	}
 }

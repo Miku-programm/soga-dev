@@ -16,12 +16,12 @@ type _0_9jH struct {
 	n6EztFBWOT   net.Addr
 	gSBX2NrxZ_8y net.Addr
 	gvvJIQwQyA   func()
-	// 新增（原结构 80 字节）：承载下行流的 TLS/REALITY 连接上登记的 JA4 记录，未开启时为 nil。
-	pending *ja4.Pending
+	// 新增（原结构 80 字节）：承载下行流的 TLS/REALITY 连接握手时记下的 JA4 信息，未开启时为 nil。
+	record *ja4.Record
 }
 
-// JA4Pending 返回承载该连接的 TLS/REALITY 连接上登记的 JA4 记录（soga-dev 新增）。
-func (c *_0_9jH) JA4Pending() *ja4.Pending { return c.pending }
+// JA4Record 返回承载该连接的 TLS/REALITY 连接握手时记下的 JA4 信息（soga-dev 新增）。
+func (c *_0_9jH) JA4Record() *ja4.Record { return c.record }
 
 func (c *_0_9jH) Write(p []byte) (int, error) { return c.scAGARMF0XsA.Write(p) }
 func (c *_0_9jH) Read(p []byte) (int, error)  { return c.pcYQQ0.Read(p) }

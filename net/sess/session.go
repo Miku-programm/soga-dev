@@ -30,6 +30,9 @@ type ZzkV7_5l struct {
 	Iayb4V      *relay.AHU2MRmjzQu
 	YlxwftjCvz_ ZES6F5
 	C66t8X      string
+	// soga-dev 新增（原结构 232 字节）：该用户客户端 TLS/REALITY 握手的 JA4 指纹，
+	// 未开启 JA4 记录或没有 TLS 握手时为空。
+	JA4 string
 }
 type ZXQDsvH func()
 type Yew2AaR func()

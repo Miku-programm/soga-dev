@@ -33,19 +33,19 @@ type JOPzd1Giq struct {
 	btyTfM6xlk   context.CancelFunc
 	bUtNnscX5XA5 net.Addr
 	cXB7IzhpTQG  net.Addr
-	// 新增（原结构 64 字节）：承载该流的 TLS 连接上登记的 JA4 记录，未开启时为 nil。
-	pending *ja4.Pending
+	// 新增（原结构 64 字节）：承载该流的 TLS 连接握手时记下的 JA4 信息，未开启时为 nil。
+	record *ja4.Record
 }
 
-// JA4Pending 返回承载该流的 TLS 连接上登记的 JA4 记录（soga-dev 新增）。
-func (c *JOPzd1Giq) JA4Pending() *ja4.Pending { return c.pending }
+// JA4Record 返回承载该流的 TLS 连接握手时记下的 JA4 信息（soga-dev 新增）。
+func (c *JOPzd1Giq) JA4Record() *ja4.Record { return c.record }
 
 // HpSkqj @ 0x18ae4e0。保留原 peer 与转发头的优先级和端口继承。
 func HpSkqj(stream QAUsR_ub1j, local net.Addr, cancel context.CancelFunc) *JOPzd1Giq {
 	conn := &JOPzd1Giq{hbenTdWXvxzx: stream, wvmTP8N9hd: deadline2.NewReader(&wtSXw52c8Wt4{pmucGnkB5N6I: stream}), btyTfM6xlk: cancel, bUtNnscX5XA5: local}
 	if p, ok := peer.FromContext(stream.Context()); ok {
-		if f, ok := p.AuthInfo.(interface{ JA4Pending() *ja4.Pending }); ok {
-			conn.pending = f.JA4Pending()
+		if f, ok := p.AuthInfo.(interface{ JA4Record() *ja4.Record }); ok {
+			conn.record = f.JA4Record()
 		}
 		conn.cXB7IzhpTQG = p.Addr
 		if headers, ok := metadata.FromIncomingContext(stream.Context()); ok {

@@ -12,7 +12,8 @@ import (
 	"time"
 )
 
-// RTTI 0x36f6b00 原为 112 字节；末尾新增 accessHost（客户端原始请求的目标主机）。
+// RTTI 0x36f6b00 原为 112 字节；末尾新增 accessHost（客户端原始请求的目标主机）
+// 和 ja4（用户客户端的 TLS 指纹，仅 ja4_clickhouse 打开时写入 ClickHouse）。
 type cUwNbDJ6opWy struct {
 	pv0C8wVKLJh  time.Time
 	uUbcC0nMK1Z9 string
@@ -23,6 +24,7 @@ type cUwNbDJ6opWy struct {
 	vz3eAFzt     string
 	g8o8V93EQtw  int
 	accessHost   string
+	ja4          string
 }
 
 // RTTI 0x36bbf00，48 字节。miyAwzVp.M3X4IS 对应标准 bufio.Writer。
@@ -42,6 +44,8 @@ type aGuDZ8NsNT struct {
 	peQJTFa      int
 	q3mZAt       bool
 	ixZxkij70Gar time.Time
+	// 新增（原结构 112 字节）：构造时快照 ja4_clickhouse，保证 INSERT 列清单与每行 JSON 一致。
+	ja4 bool
 }
 
 type c5PkGn interface {

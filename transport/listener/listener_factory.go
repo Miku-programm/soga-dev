@@ -11,7 +11,6 @@ import (
 	X "recovered.local/soga/transport/xhttp"
 	T "recovered.local/soga/transport/encmux"
 	"recovered.local/soga/reality"
-	"recovered.local/soga/accesslog"
 	C "recovered.local/soga/config"
 	"recovered.local/soga/transport/ja4"
 )
@@ -48,19 +47,17 @@ func (o *Ap9uD2) NewListener() (net.Listener, error) {
 	if o.Network == "" {
 		o.Network = "tcp"
 	}
-	// soga-dev 新增：ja4_logs_enable 或 ja4_clickhouse 打开时，为每条连接记录客户端的 JA4 指纹。
-	// 握手回调里先登记，协议层认证出用户后再补上用户写出；都关闭时走原路径。
+	// soga-dev 新增：ja4_logs_enable 或 ja4_clickhouse 打开时，握手回调里把客户端的 JA4 指纹
+	// 记在连接上，协议层认证出用户后取用；都关闭时走原路径。
 	logs, clickhouse := C.JA4Settings()
 	fingerprint := logs || clickhouse
+	ja4.SetEnabled(fingerprint)
 	newTLSListener := tls.NewListener
 	if fingerprint {
-		ja4.SetSink(accesslog.RecordJA4)
 		newTLSListener = ja4.NewTLSListener
 		if o.TLS != nil {
 			ja4.Instrument(o.TLS)
 		}
-	} else {
-		ja4.SetSink(nil)
 	}
 	switch o.Network {
 	case "tcp", "xhttp":

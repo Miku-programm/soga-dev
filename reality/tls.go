@@ -211,11 +211,6 @@ func Server(ctx context.Context, conn net.Conn, config *Config) (*Conn, error) {
 		for {
 			mutex.Lock()
 			hs.clientHello, _, err = hs.c.readClientHello(context.Background()) // TODO: Change some rules in this function.
-			// soga-dev 新增：读到 ClientHello 就登记 JA4 记录。通过 REALITY 认证的连接交给上层，
-			// 由协议层认证出用户后写出；没通过、被转发到伪装站的在下面直接按"未认证"写出。
-			if err == nil && hs.clientHello != nil && ja4.Enabled() {
-				hs.c.pending = ja4.NewPending(ja4.Event{Time: time.Now(), Security: "reality", Remote: conn.RemoteAddr(), Local: conn.LocalAddr(), ServerName: hs.clientHello.serverName, Fingerprint: clientHelloJA4(hs.clientHello)})
-			}
 			if copying || err != nil || hs.c.vers != VersionTLS13 || !config.ServerNames[hs.clientHello.serverName] {
 				break
 			}
@@ -267,6 +262,11 @@ func Server(ctx context.Context, conn net.Conn, config *Config) (*Conn, error) {
 					(config.MaxTimeDiff == 0 || time.Since(hs.c.ClientTime).Abs() <= config.MaxTimeDiff) &&
 					(config.ShortIds[hs.c.ClientShortId]) {
 					hs.c.conn = conn
+					// soga-dev 新增：通过 REALITY 认证的客户端记下 JA4，由协议层认证出用户后取用。
+					// 没通过认证、被转发到伪装站的连接不记录。
+					if ja4.Enabled() {
+						hs.c.record = &ja4.Record{Time: time.Now(), Security: "reality", Remote: conn.RemoteAddr(), Local: conn.LocalAddr(), ServerName: ja4.CleanServerName(hs.clientHello.serverName), Fingerprint: clientHelloJA4(hs.clientHello)}
+					}
 				}
 				break
 			}
@@ -277,7 +277,6 @@ func Server(ctx context.Context, conn net.Conn, config *Config) (*Conn, error) {
 		}
 		mutex.Unlock()
 		if hs.c.conn != conn {
-			hs.c.pending.Report(0)
 			if config.Show && hs.clientHello != nil {
 				fmt.Printf("REALITY remoteAddr: %v\tforwarded SNI: %v\n", remoteAddr, hs.clientHello.serverName)
 			}

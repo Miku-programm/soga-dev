@@ -23,11 +23,10 @@ func (v *EfaIFpp) nlJ8YjzjZ(conn net.Conn) {
 	Log.TRTbrquD(-4, "start handle client", conn.RemoteAddr(), "connection")
 	user, fallback := v.s3mqrqd_(conn)
 	if user == nil {
-		reportFingerprint(conn, 0)
 		v.xx3H26VL(conn, fallback)
 		return
 	}
-	reportFingerprint(conn, user.GetId())
+	fingerprint := userFingerprint(conn, user.GetId())
 	user.AddUp(56)
 	counter := &J.Mdn09F6aMrpa{DrpXao: conn}
 	counter.SetUser(user)
@@ -41,7 +40,7 @@ func (v *EfaIFpp) nlJ8YjzjZ(conn net.Conn) {
 	if delay := v.mKB02yhVfTfP; delay > 10 {
 		time.Sleep(time.Duration(delay-10) * time.Second)
 	}
-	v.xR518G_hBbKv(J.MHLL7QOie(framed), framed)
+	v.xR518G_hBbKv(withFingerprint(J.MHLL7QOie(framed), fingerprint), framed)
 }
 
 // 0x1d8ef20/0x1e71ec0。退出条件是任意 Accept 错误，原错误日志受 context 控制。

@@ -94,8 +94,9 @@ func TestOriginalSessionIdentityAddressAndShallowClone(t *testing.T) {
 }
 func TestOriginalSessionLayout(t *testing.T) {
 	typ := reflect.TypeFor[ZzkV7_5l]()
-	offsets := []uintptr{0, 8, 16, 24, 48, 56, 80, 88, 104, 128, 136, 160, 168, 184, 200, 208, 216}
-	if typ.Size() != 232 || typ.NumField() != len(offsets) {
+	// 原结构 232 字节 17 个字段；末尾新增 JA4 string（偏移 232）。
+	offsets := []uintptr{0, 8, 16, 24, 48, 56, 80, 88, 104, 128, 136, 160, 168, 184, 200, 208, 216, 232}
+	if typ.Size() != 248 || typ.NumField() != len(offsets) {
 		t.Fatal(typ)
 	}
 	for i, want := range offsets {

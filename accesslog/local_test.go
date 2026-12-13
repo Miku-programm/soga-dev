@@ -32,7 +32,7 @@ func TestLocalWriterHourlyRotationAndDisabledDirectory(t *testing.T) {
 	loadAccessFixture(t, dir, false, "")
 	s := &cToP4Y8{}
 	defer s.t_DddcBjF7()
-	r := cUwNbDJ6opWy{time.Date(2026, 10, 23, 22, 59, 59, 0, time.UTC), "tcp", 7, 42, "a|b\nc", "x\r\ny", "::1", 443, "1.2|3"}
+	r := cUwNbDJ6opWy{time.Date(2026, 10, 23, 22, 59, 59, 0, time.UTC), "tcp", 7, 42, "a|b\nc", "x\r\ny", "::1", 443, "1.2|3", "t13d1516h2_8daaf6152771_e5627efa2ab1"}
 	var b strings.Builder
 	s.ajkzPuuQ(&b, &r)
 	first := s.uzBEsO7m

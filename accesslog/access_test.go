@@ -19,9 +19,9 @@ func TestOriginalAccessLayoutsAndEscaping(t *testing.T) {
 		size    uintptr
 		offsets []uintptr
 	}{
-		{reflect.TypeFor[cUwNbDJ6opWy](), 128, []uintptr{0, 24, 40, 48, 56, 72, 88, 104, 112}},
+		{reflect.TypeFor[cUwNbDJ6opWy](), 144, []uintptr{0, 24, 40, 48, 56, 72, 88, 104, 112, 128}},
 		{reflect.TypeFor[cToP4Y8](), 48, []uintptr{0, 8, 16, 32}},
-		{reflect.TypeFor[aGuDZ8NsNT](), 112, []uintptr{0, 8, 16, 32, 72, 80, 88}},
+		{reflect.TypeFor[aGuDZ8NsNT](), 120, []uintptr{0, 8, 16, 32, 72, 80, 88, 112}},
 	} {
 		if tc.typ.Size() != tc.size {
 			t.Fatal(tc.typ.Size())
@@ -67,7 +67,7 @@ func TestClickhouseRealHTTPBatchAndDDL(t *testing.T) {
 	defer srv.Close()
 	s := &aGuDZ8NsNT{jVe51FV: &C.ZNxaPWNlDqa{ASvYULtJ7: srv.URL, ZH4VO_H4JZ: "db", IJFBj1lIX: "logs", H0x74Y: "alice", SNWlSe: "secret", BaLySDum3K: 2, EVFQh90cvJK: true}, yw1h7z1aNajs: srv.Client(), bV1jN0ia: srv.URL + "/?query=insert"}
 	defer s.t_DddcBjF7()
-	r := cUwNbDJ6opWy{time.Unix(123, 999), "tcp", 7, 42, "1.2.3.4", "a\"b", "::1", 443, "31.13.92.37"}
+	r := cUwNbDJ6opWy{time.Unix(123, 999), "tcp", 7, 42, "1.2.3.4", "a\"b", "::1", 443, "31.13.92.37", "t13d1516h2_8daaf6152771_e5627efa2ab1"}
 	var b strings.Builder
 	s.ajkzPuuQ(&b, &r)
 	if s.peQJTFa != 1 || len(bodies) != 0 {

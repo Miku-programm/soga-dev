@@ -12,17 +12,17 @@ import (
 	"weak"
 )
 
-type slot = atomic.Pointer[Pending]
+type slot = atomic.Pointer[Record]
 
 // Conn 给底层连接附带一个记录槽。只用于 TLS 由 http.Server.ServeTLS 或 gRPC 凭据
 // 在内部建立的传输（h2、grpc）：那里拿不到 *tls.Conn，只能在握手回调里按底层连接回填。
 type Conn struct {
 	net.Conn
-	pending slot
+	record slot
 }
 
-// JA4Pending 返回握手时登记的记录；握手尚未读到 ClientHello 时为 nil。
-func (c *Conn) JA4Pending() *Pending { return c.pending.Load() }
+// JA4Record 返回握手时记下的客户端信息；握手尚未读到 ClientHello 时为 nil。
+func (c *Conn) JA4Record() *Record { return c.record.Load() }
 
 type wrappedListener struct{ net.Listener }
 
@@ -46,7 +46,7 @@ func trackable(c net.Conn) bool {
 	return c != nil && reflect.TypeOf(c).Kind() == reflect.Pointer
 }
 
-func trackedPending(c net.Conn) (*Pending, bool) {
+func trackedRecord(c net.Conn) (*Record, bool) {
 	if !trackable(c) {
 		return nil, false
 	}
@@ -75,16 +75,16 @@ func (l *tlsListener) Accept() (net.Conn, error) {
 	return conn, nil
 }
 
-// NewTLSListener 等价于 tls.NewListener，另外登记每条连接，使握手回调生成的记录
-// 之后能从连接上找回来补用户。config 必须先经过 Instrument。
+// NewTLSListener 等价于 tls.NewListener，另外登记每条连接，使握手回调记下的信息
+// 之后能从连接上找回来。config 必须先经过 Instrument。
 func NewTLSListener(inner net.Listener, config *tls.Config) net.Listener {
 	return &tlsListener{Listener: inner, config: config}
 }
 
 var instrumented sync.Map // weak.Pointer[tls.Config] -> struct{}
 
-// Instrument 在 config 上挂 GetConfigForClient 回调：每次握手读到 ClientHello 时登记一条
-// 待认领的记录，原有回调照常调用，握手本身不受影响。回调会随 tls.Config.Clone 一起被复制，
+// Instrument 在 config 上挂 GetConfigForClient 回调：每次握手读到 ClientHello 时把指纹等信息
+// 记到连接上，原有回调照常调用，握手本身不受影响。回调会随 tls.Config.Clone 一起被复制，
 // 所以对 http.Server.ServeTLS、gRPC 凭据这类内部克隆配置的用法同样有效。
 // 同一个 config 被多个监听共用时只挂一次；必须在 config 交给任何监听之前调用。
 func Instrument(config *tls.Config) {
@@ -96,14 +96,14 @@ func Instrument(config *tls.Config) {
 	next := config.GetConfigForClient
 	config.GetConfigForClient = func(info *tls.ClientHelloInfo) (*tls.Config, error) {
 		if Enabled() && info.Conn != nil {
-			attach(info.Conn, NewPending(Event{
+			attach(info.Conn, &Record{
 				Time:        time.Now(),
 				Security:    "tls",
 				Remote:      info.Conn.RemoteAddr(),
 				Local:       info.Conn.LocalAddr(),
-				ServerName:  info.ServerName,
+				ServerName:  CleanServerName(info.ServerName),
 				Fingerprint: FromClientHello(info),
-			}))
+			})
 		}
 		if next != nil {
 			return next(info)
@@ -112,11 +112,10 @@ func Instrument(config *tls.Config) {
 	}
 }
 
-// attach 把记录挂到连接上。挂不上（连接不是由本包的监听接受的）也没关系：
-// 记录自带的定时器到期后会按"未认证"写出，只是带不上用户。
-func attach(conn net.Conn, p *Pending) {
+// attach 把记录挂到连接上；连接不是由本包的监听接受的就丢弃。
+func attach(conn net.Conn, p *Record) {
 	if c, ok := conn.(*Conn); ok {
-		c.pending.Store(p)
+		c.record.Store(p)
 		return
 	}
 	if !trackable(conn) {
@@ -127,15 +126,15 @@ func attach(conn net.Conn, p *Pending) {
 	}
 }
 
-// Of 沿着连接的包装链向下找握手时登记的记录，找不到返回 nil（对 nil 调用 Report 是空操作）。
-// 支持自带 JA4Pending() 的连接（*Conn、REALITY、各 HTTP 类传输的连接）、
+// Of 沿着连接的包装链向下找握手时记下的信息，找不到返回 nil。
+// 支持自带 JA4Record() 的连接（*Conn、REALITY、各 HTTP 类传输的连接）、
 // 标准库和 REALITY 的 NetConn()，以及仓库内各包装类型的 GetRawConn()。
-func Of(c net.Conn) *Pending {
+func Of(c net.Conn) *Record {
 	for depth := 0; c != nil && depth < 12; depth++ {
-		if f, ok := c.(interface{ JA4Pending() *Pending }); ok {
-			return f.JA4Pending()
+		if f, ok := c.(interface{ JA4Record() *Record }); ok {
+			return f.JA4Record()
 		}
-		if p, ok := trackedPending(c); ok {
+		if p, ok := trackedRecord(c); ok {
 			return p
 		}
 		switch u := c.(type) {
@@ -157,8 +156,8 @@ func ConnContext(ctx context.Context, c net.Conn) context.Context {
 	return context.WithValue(ctx, contextKey{}, c)
 }
 
-// FromContext 返回处理该请求的连接上登记的记录。
-func FromContext(ctx context.Context) *Pending {
+// FromContext 返回处理该请求的连接握手时记下的信息。
+func FromContext(ctx context.Context) *Record {
 	c, _ := ctx.Value(contextKey{}).(net.Conn)
 	return Of(c)
 }
