@@ -45,6 +45,7 @@ func (v *R_n5ucb) tFdBaee6T(conn net.Conn) {
 	user, ok := v.lLSuDoo.Get(auth)
 	if !ok {
 		Log.V8GN5Stk(-4, "no auth: %v", auth)
+		reportFingerprint(conn, 0)
 		if len(v.dZfoV0aXHW) > 0 && v.lAmttzTO8b > 0 {
 			conn.SetReadDeadline(time.Time{})
 			v.xx3H26VL(conn, auth[:])
@@ -53,6 +54,7 @@ func (v *R_n5ucb) tFdBaee6T(conn net.Conn) {
 		}
 		return
 	}
+	reportFingerprint(conn, user.GetId())
 	stop := context.AfterFunc(user.GetCtx(), func() { conn.Close() })
 	defer stop()
 	var length [2]byte

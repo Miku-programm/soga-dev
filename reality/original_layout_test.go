@@ -1242,7 +1242,8 @@ func TestOriginalTypeLayouts(t *testing.T) {
 	}
 	{
 		typ := reflect.TypeOf(Conn{})
-		if typ.Size() != 1088 || typ.NumField() != 48 {
+		// 原结构 1088 字节 48 个字段；末尾新增 pending *ja4.Pending（soga-dev 的 JA4 记录）。
+		if typ.Size() != 1096 || typ.NumField() != 49 {
 			t.Fatalf("Conn layout: size=%d fields=%d", typ.Size(), typ.NumField())
 		}
 		if f := typ.Field(0); f.Name != "AuthKey" || f.Offset != 0 || f.Type.String() != "[]uint8" || f.Anonymous != false || string(f.Tag) != "" {
@@ -1388,6 +1389,9 @@ func TestOriginalTypeLayouts(t *testing.T) {
 		}
 		if f := typ.Field(47); f.Name != "tmp" || f.Offset != 1068 || f.Type.String() != "[16]uint8" || f.Anonymous != false || string(f.Tag) != "" {
 			t.Errorf("Conn field 47: %+v", f)
+		}
+		if f := typ.Field(48); f.Name != "pending" || f.Offset != 1088 || f.Type.String() != "*ja4.Pending" {
+			t.Errorf("Conn field 48: %+v", f)
 		}
 	}
 	{

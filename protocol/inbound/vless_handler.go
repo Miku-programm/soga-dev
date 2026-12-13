@@ -30,6 +30,7 @@ func (v *KHonGaqbIy_6) tFdBaee6T(conn net.Conn) {
 			}
 		}
 	}
+	raw := conn // JA4 记录登记在监听返回的连接上，下面的解密层会把 conn 换掉
 	if v.i420mh4Yr != nil {
 		c, err := v.i420mh4Yr.Handshake(conn, nil)
 		if err != nil {
@@ -53,6 +54,7 @@ func (v *KHonGaqbIy_6) tFdBaee6T(conn net.Conn) {
 		return
 	}
 	if n != 17 {
+		reportFingerprint(raw, 0)
 		v.xx3H26VL(conn, header[:n])
 		return
 	}
@@ -61,9 +63,11 @@ func (v *KHonGaqbIy_6) tFdBaee6T(conn net.Conn) {
 	user, ok := v.vU51MPl_at_.Get(id)
 	if !ok {
 		Log.TRTbrquD(-4, "vless auth failed:", [16]byte(id))
+		reportFingerprint(raw, 0)
 		v.xx3H26VL(conn, header[:])
 		return
 	}
+	reportFingerprint(raw, user.GetId())
 	user.AddUp(17)
 	counter := &J.Mdn09F6aMrpa{DrpXao: conn}
 	counter.SetUser(user)

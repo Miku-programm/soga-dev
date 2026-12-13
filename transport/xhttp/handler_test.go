@@ -277,7 +277,7 @@ func TestNativeXHTTPRejectsAndAddressRules(t *testing.T) {
 }
 
 func TestNativeXHTTPAddrAndLayouts(t *testing.T) {
-	if unsafe.Sizeof(KcahyAO{}) != 352 || unsafe.Sizeof(e8Q7HURSMg{}) != 136 || unsafe.Sizeof(aaktBBMB{}) != 48 || unsafe.Sizeof(_0_9jH{}) != 80 {
+	if unsafe.Sizeof(KcahyAO{}) != 352 || unsafe.Sizeof(e8Q7HURSMg{}) != 136 || unsafe.Sizeof(aaktBBMB{}) != 48 || unsafe.Sizeof(_0_9jH{}) != 88 {
 		t.Fatal("original RTTI layouts changed")
 	}
 	l, _ := xhttpFixture(t, nil)

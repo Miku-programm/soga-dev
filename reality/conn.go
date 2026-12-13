@@ -20,6 +20,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"recovered.local/soga/transport/ja4"
 )
 
 // A Conn represents a secured connection.
@@ -124,6 +126,9 @@ type Conn struct {
 	activeCall atomic.Int32
 
 	tmp [16]byte
+
+	// soga-dev 新增（原结构 1088 字节）：握手时登记的 JA4 记录，未开启时为 nil。
+	pending *ja4.Pending
 }
 
 // Access to net.Conn methods.

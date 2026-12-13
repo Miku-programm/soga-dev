@@ -23,9 +23,11 @@ func (v *EfaIFpp) nlJ8YjzjZ(conn net.Conn) {
 	Log.TRTbrquD(-4, "start handle client", conn.RemoteAddr(), "connection")
 	user, fallback := v.s3mqrqd_(conn)
 	if user == nil {
+		reportFingerprint(conn, 0)
 		v.xx3H26VL(conn, fallback)
 		return
 	}
+	reportFingerprint(conn, user.GetId())
 	user.AddUp(56)
 	counter := &J.Mdn09F6aMrpa{DrpXao: conn}
 	counter.SetUser(user)

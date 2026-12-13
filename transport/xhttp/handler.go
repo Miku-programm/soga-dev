@@ -12,6 +12,7 @@ import (
 	Log "recovered.local/soga/util/logx"
 	Q "recovered.local/soga/util/deadline2"
 	XCrypto "recovered.local/soga/xray/crypto"
+	"recovered.local/soga/transport/ja4"
 	"recovered.local/soga/xray/done"
 	XErrors "recovered.local/soga/xray/errors"
 	XHTTP "recovered.local/soga/xray/http"
@@ -92,7 +93,7 @@ func (h *e8Q7HURSMg) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(200)
 	w.(http.Flusher).Flush()
 	stream := &aaktBBMB{Instance: done.New(), Reader: r.Body, Eu1uXZE: w}
-	conn := &_0_9jH{scAGARMF0XsA: stream, xxabacttFOn: stream, n6EztFBWOT: remote, gSBX2NrxZ_8y: h._7JXu_SO6K}
+	conn := &_0_9jH{scAGARMF0XsA: stream, xxabacttFOn: stream, n6EztFBWOT: remote, gSBX2NrxZ_8y: h._7JXu_SO6K, pending: ja4.FromContext(r.Context())}
 	if id != "" {
 		conn.xxabacttFOn = session.jg638CNSsPu
 	}

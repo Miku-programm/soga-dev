@@ -229,6 +229,10 @@ type tUl2hoOYI0Ao struct {
 	ACWNbHb1C    string `conf:"access_log_clickhouse_password"`                   // 字节偏移 112；字段记录文件偏移 0x3308df0。
 	DOZx3XRAm01  int    `conf:"access_log_clickhouse_batch_size" default:"1000"`  // 字节偏移 128；字段记录文件偏移 0x3308e08。
 	D4WJQARA     bool   `conf:"access_log_clickhouse_auto_create" default:"true"` // 字节偏移 136；字段记录文件偏移 0x3308e20。
+	// 以下为 soga-dev 新增（原样本没有，原结构 144 字节）：记录每次 TLS/REALITY 握手的客户端 JA4 指纹。
+	JA4Logs       bool   `conf:"ja4_logs_enable" default:"false"`        // 字节偏移 137：输出到程序日志。
+	JA4ClickHouse bool   `conf:"ja4_clickhouse" default:"false"`         // 字节偏移 138：写入 ClickHouse。
+	JA4Table      string `conf:"ja4_clickhouse_table" default:"ja4_log"` // 字节偏移 144：ClickHouse 表名。
 }
 
 // i7BY8ClkrDX：类型描述符 0x371e5b8；amd64 大小 256 字节，对齐 8 字节。

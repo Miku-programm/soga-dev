@@ -27,6 +27,10 @@ func jkMcB1_() {
 	}
 }
 
+// NodeIDText 返回配置的 node_id 原文（多个以逗号连接）。soga-dev 新增，
+// 用于标记 JA4 记录来自哪个节点。
+func NodeIDText() string { return strings.Join(nodeConfigurationAt50A2AE0.N1Z81aDzg, ",") }
+
 // DnhHoT2aRvs 对应 0x1321f40。读取 server_type，返回名称，不回写配置。
 // 三个混淆常量分别在 0x1322011、0x1322087、0x1322116 的调用点
 // 静态解码为 shadowsocks、shadowsocksr、hysteria。

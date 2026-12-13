@@ -76,7 +76,7 @@ func TestOriginalFrameAndErrorSemantics(t *testing.T) {
 	if canceled != 2 {
 		t.Fatal("Close unexpectedly became once-only")
 	}
-	if reflect.TypeOf(*conn).Size() != 64 || reflect.TypeOf(wtSXw52c8Wt4{}).Size() != 24 || reflect.TypeOf(Q1SOcdpqfGG{}).Size() != 56 {
+	if reflect.TypeOf(*conn).Size() != 72 || reflect.TypeOf(wtSXw52c8Wt4{}).Size() != 24 || reflect.TypeOf(Q1SOcdpqfGG{}).Size() != 56 {
 		t.Fatal("layout")
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	Log "recovered.local/soga/util/logx"
+	"recovered.local/soga/transport/ja4"
 	"recovered.local/soga/xray/done"
 	"recovered.local/soga/xray/internet"
 	"sync"
@@ -48,6 +49,9 @@ func DWB3oG(raw net.Listener, cfg *R0J19auWof) net.Listener {
 	protocols.SetHTTP1(true)
 	protocols.SetUnencryptedHTTP2(true)
 	l.uSJi0d = http.Server{Handler: h, ReadHeaderTimeout: 4 * time.Second, MaxHeaderBytes: cfg.GetNormalizedServerMaxHeaderBytes(), Protocols: protocols}
+	if ja4.Enabled() {
+		l.uSJi0d.ConnContext = ja4.ConnContext
+	}
 	go func() {
 		if err := l.uSJi0d.Serve(raw); err != nil {
 			Log.V8GN5Stk(0, "xhttp server stopped: %v", err)

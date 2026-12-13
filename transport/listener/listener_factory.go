@@ -11,6 +11,9 @@ import (
 	X "recovered.local/soga/transport/xhttp"
 	T "recovered.local/soga/transport/encmux"
 	"recovered.local/soga/reality"
+	"recovered.local/soga/accesslog"
+	C "recovered.local/soga/config"
+	"recovered.local/soga/transport/ja4"
 )
 
 // NewListener @0x18b9340 preserves original wrapper order and cleanup. The
@@ -45,22 +48,40 @@ func (o *Ap9uD2) NewListener() (net.Listener, error) {
 	if o.Network == "" {
 		o.Network = "tcp"
 	}
+	// soga-dev 新增：ja4_logs_enable 或 ja4_clickhouse 打开时，为每条连接记录客户端的 JA4 指纹。
+	// 握手回调里先登记，协议层认证出用户后再补上用户写出；都关闭时走原路径。
+	logs, clickhouse := C.JA4Settings()
+	fingerprint := logs || clickhouse
+	newTLSListener := tls.NewListener
+	if fingerprint {
+		ja4.SetSink(accesslog.RecordJA4)
+		newTLSListener = ja4.NewTLSListener
+		if o.TLS != nil {
+			ja4.Instrument(o.TLS)
+		}
+	} else {
+		ja4.SetSink(nil)
+	}
 	switch o.Network {
 	case "tcp", "xhttp":
 		if o.TLS != nil {
-			listener = tls.NewListener(listener, o.TLS)
+			listener = newTLSListener(listener, o.TLS)
 		} else if o.Reality != nil {
 			listener = reality.NewListener(listener, o.Reality)
 		}
 	case "ws":
 		if o.TLS != nil {
-			listener = tls.NewListener(listener, o.TLS)
+			listener = newTLSListener(listener, o.TLS)
 		} else if o.Reality != nil {
 			return nil, fmt.Errorf("reality not support websocket")
 		}
 	case "h2", "grpc":
 		if o.Reality != nil {
 			return nil, fmt.Errorf("reality not support h2 or grpc")
+		}
+		// 这两种传输的 TLS 由 http.Server / gRPC 凭据在内部建立，只能给底层连接附带记录槽。
+		if fingerprint && o.TLS != nil {
+			listener = ja4.WrapListener(listener)
 		}
 	default:
 		return nil, fmt.Errorf("unknown stream type: <%v>", o.Network)

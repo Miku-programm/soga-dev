@@ -54,6 +54,7 @@ import (
 	"github.com/juju/ratelimit"
 	"golang.org/x/crypto/curve25519"
 	"golang.org/x/crypto/hkdf"
+	"recovered.local/soga/transport/ja4"
 	proxyproto "recovered.local/soga/transport/proxyproto"
 	"recovered.local/soga/util/logx"
 )
@@ -210,6 +211,11 @@ func Server(ctx context.Context, conn net.Conn, config *Config) (*Conn, error) {
 		for {
 			mutex.Lock()
 			hs.clientHello, _, err = hs.c.readClientHello(context.Background()) // TODO: Change some rules in this function.
+			// soga-dev 新增：读到 ClientHello 就登记 JA4 记录。通过 REALITY 认证的连接交给上层，
+			// 由协议层认证出用户后写出；没通过、被转发到伪装站的在下面直接按"未认证"写出。
+			if err == nil && hs.clientHello != nil && ja4.Enabled() {
+				hs.c.pending = ja4.NewPending(ja4.Event{Time: time.Now(), Security: "reality", Remote: conn.RemoteAddr(), Local: conn.LocalAddr(), ServerName: hs.clientHello.serverName, Fingerprint: clientHelloJA4(hs.clientHello)})
+			}
 			if copying || err != nil || hs.c.vers != VersionTLS13 || !config.ServerNames[hs.clientHello.serverName] {
 				break
 			}
@@ -271,6 +277,7 @@ func Server(ctx context.Context, conn net.Conn, config *Config) (*Conn, error) {
 		}
 		mutex.Unlock()
 		if hs.c.conn != conn {
+			hs.c.pending.Report(0)
 			if config.Show && hs.clientHello != nil {
 				fmt.Printf("REALITY remoteAddr: %v\tforwarded SNI: %v\n", remoteAddr, hs.clientHello.serverName)
 			}

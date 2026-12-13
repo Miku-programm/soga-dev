@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"recovered.local/soga/transport/grpcproto"
+	"recovered.local/soga/transport/ja4"
 	"recovered.local/soga/util/logx"
 )
 
@@ -29,7 +30,11 @@ func SNiVo8(listener net.Listener, serviceName string, tlsConfig *tls.Config) *Q
 	var server *grpc.Server
 	if tlsConfig != nil {
 		tlsConfig.NextProtos = []string{"h2"}
-		server = grpc.NewServer(grpc.Creds(credentials.NewTLS(tlsConfig)))
+		creds := credentials.NewTLS(tlsConfig)
+		if ja4.Enabled() {
+			creds = fingerprintCredentials{creds}
+		}
+		server = grpc.NewServer(grpc.Creds(creds))
 	} else {
 		server = grpc.NewServer()
 	}

@@ -87,6 +87,48 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o sog
 
 第一条 `access_host` 是 IP、`host` 是域名，即直连 IP 并伪装 SNI；第二条是正常按域名访问。ClickHouse 模式对应新增 `access_host` 列，开启 `access_log_clickhouse_auto_create` 时会自动给旧表补上该列。
 
+## JA4 指纹
+
+为每条完成了 TLS / REALITY 握手的连接记录一条客户端 [JA4 指纹](https://github.com/FoxIO-LLC/ja4)，不论对方是谁：通过认证的带上用户 ID，认证失败或始终没有认证的（扫描、探测）用户 ID 为 0。两个开关互相独立，默认都关闭，也不依赖 `access_log_enable`；都关闭时不挂握手回调。
+
+| 配置项 | 说明 |
+| --- | --- |
+| `ja4_logs_enable=true` | 以 INFO 级别写入程序日志 |
+| `ja4_clickhouse=true` | 写入远程 ClickHouse |
+| `ja4_clickhouse_table` | ClickHouse 表名，默认 `ja4_log` |
+
+程序日志的格式：
+
+```
+ja4: t13d1516h2_8daaf6152771_e5627efa2ab1, user: 1001, remote: 1.2.3.4:51234, sni: www.example.com, port: 443, security: tls
+ja4: t13d131100_f57a46bbacb6_f50d94e863eb, user: 0, remote: 5.6.7.8:40022, sni: -, port: 443, security: tls
+```
+
+ClickHouse 的地址、库、账号、批量大小和自动建表沿用 `access_log_clickhouse_*`（至少要配 `access_log_clickhouse_addr`），表结构如下，开启 `access_log_clickhouse_auto_create` 时自动创建：
+
+```sql
+CREATE TABLE ja4_log (
+    time DateTime,                    -- 握手时间
+    node_id String,                   -- 配置里的 node_id 原文
+    user_id Int64,                    -- 0 表示未认证
+    security LowCardinality(String),  -- tls 或 reality
+    ip String,
+    port UInt16,
+    server_port UInt16,               -- 被连接的监听端口
+    sni String,
+    ja4 String
+) ENGINE = MergeTree PARTITION BY toYYYYMMDD(time) ORDER BY (time, ja4)
+```
+
+覆盖 tcp、ws、h2、grpc、xhttp 五种传输，以及 VMess、VLESS、Trojan、AnyTLS 四种协议的认证结果。需要注意：
+
+- 记录在认证结果出来时写出；握手后一直不发认证数据的连接，130 秒后按未认证写出，`time` 仍是握手时间；
+- 一条连接只记一次：多路复用的连接以第一次认证的用户为准；
+- 指纹可以被客户端伪造（例如用 uTLS 模仿浏览器），适合做统计和识别默认配置的扫描器，不适合作为可靠的拦截依据；
+- 套了 CDN 或反向代理时，拿到的是 CDN 的指纹和地址；
+- REALITY 认证失败、被转发到伪装站的连接按未认证记录；
+- 暂不支持 Hysteria（QUIC）；Shadowsocks、SSR 等没有 TLS 握手的协议不适用。
+
 ## 注意
 
 配置项 `auto_update=true` 时，程序每 24 小时检查一次本仓库的最新 Release，发布超过 72 小时的新版本会自动下载、覆盖 `/usr/local/soga/` 并执行 `soga restart`。
