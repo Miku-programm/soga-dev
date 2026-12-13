@@ -38,6 +38,9 @@ type IwDQb32fnlH9 struct {
 	zjpabCK      net.Addr
 	fMRTh247ym2l bool
 	g2MwZxLFm_YD func()
+	// handlerDone 在 HTTP 处理函数返回前置位（持写锁）。HTTP/2 的 ResponseWriter 在处理函数
+	// 返回后再 Flush/Write 会 panic，原代码未做防护，监听关闭后再关连接会让整个进程崩溃。
+	handlerDone bool
 }
 
 func (c *IwDQb32fnlH9) Read(p []byte) (int, error) { //0x18b4f60
@@ -51,7 +54,7 @@ func (c *IwDQb32fnlH9) Read(p []byte) (int, error) { //0x18b4f60
 }
 func (c *IwDQb32fnlH9) Write(p []byte) (int, error) { //0x18b5060
 	c.RLock()
-	closed := c.fMRTh247ym2l
+	closed := c.fMRTh247ym2l || c.handlerDone
 	c.RUnlock()
 	if closed {
 		return 0, io.ErrClosedPipe
@@ -72,10 +75,21 @@ func (c *IwDQb32fnlH9) Close() error { //0x18b5220
 	if c.g2MwZxLFm_YD != nil {
 		c.g2MwZxLFm_YD()
 	}
-	if flusher, ok := c.oC5aEPzrec9w.(http.Flusher); ok {
-		flusher.Flush()
+	// 保留原顺序：取消回调 -> Flush -> 关闭 Body。处理函数要拿到写锁才能标记结束并返回，
+	// 所以这里持锁期间它不会返回，Flush 是安全的；它若已先返回（监听关闭）则跳过 Flush。
+	if !c.handlerDone {
+		if flusher, ok := c.oC5aEPzrec9w.(http.Flusher); ok {
+			flusher.Flush()
+		}
 	}
 	return c.px3ua9JUg.Body.Close()
+}
+
+// finishHandler 由处理函数在返回前调用：等待进行中的 Close 完成 Flush，之后禁止再写响应。
+func (c *IwDQb32fnlH9) finishHandler() {
+	c.Lock()
+	c.handlerDone = true
+	c.Unlock()
 }
 func (c *IwDQb32fnlH9) LocalAddr() net.Addr               { return c.mot9aQsb62ts }               //0x18b53a0
 func (c *IwDQb32fnlH9) RemoteAddr() net.Addr              { return c.zjpabCK }                    //0x18b53c0
@@ -134,6 +148,7 @@ func (l *SNvD5V) dPjtzcKR(w http.ResponseWriter, r *http.Request) {
 	// 原发送无select，保留满队列时的阻塞行为。
 	l.vTk17Wmts <- c
 	<-ctx.Done()
+	c.finishHandler()
 }
 func (l *SNvD5V) Accept() (net.Conn, error) { //0x18b6100
 	select {
