@@ -14,7 +14,7 @@
 
 set -o pipefail
 
-SCRIPT_VERSION="0.0.8"
+SCRIPT_VERSION="0.0.9"
 
 SOGA_REPO="${SOGA_REPO:-Miku-programm/soga-dev}"
 SOGA_BRANCH="${SOGA_BRANCH:-main}"
@@ -289,6 +289,39 @@ store_import_existing() {
     done
 }
 
+# store_lock / store_unlock：串行化对 config.json 的"读取-修改-写回"。
+# 菜单启动的后台更新检查会重写整个文件，不加锁时可能用旧内容覆盖前台刚写入的实例清单。
+# 可重入；系统没有 flock 时退化为不加锁。
+STORE_LOCK_FD=""
+STORE_LOCK_DEPTH=0
+store_lock() {
+    if ((STORE_LOCK_DEPTH > 0)); then
+        STORE_LOCK_DEPTH=$((STORE_LOCK_DEPTH + 1))
+        return 0
+    fi
+    STORE_LOCK_DEPTH=1
+    STORE_LOCK_FD=""
+    command -v flock >/dev/null 2>&1 || return 0
+    mkdir -p "$STORE_DIR" 2>/dev/null || return 0
+    local fd
+    if exec {fd}>"$STORE_DIR/.lock"; then
+        flock -x -w 10 "$fd" 2>/dev/null || true
+        STORE_LOCK_FD="$fd"
+    fi 2>/dev/null
+    return 0
+}
+
+store_unlock() {
+    ((STORE_LOCK_DEPTH > 0)) || return 0
+    STORE_LOCK_DEPTH=$((STORE_LOCK_DEPTH - 1))
+    ((STORE_LOCK_DEPTH == 0)) || return 0
+    if [[ -n "$STORE_LOCK_FD" ]]; then
+        exec {STORE_LOCK_FD}>&-
+        STORE_LOCK_FD=""
+    fi
+    return 0
+}
+
 store_load() {
     INST_NAMES=()
     INST_CONFS=()
@@ -352,9 +385,18 @@ store_keep_update_check() {
 }
 
 store_save() {
+    local rc
+    store_lock
+    store_save_locked
+    rc=$?
+    store_unlock
+    return "$rc"
+}
+
+store_save_locked() {
     store_normalize
     store_keep_update_check
-    local out i
+    local out i tmp
     out=$'{\n  "instances": '
     if ((${#INST_NAMES[@]} == 0)); then
         out+="null"
@@ -382,7 +424,10 @@ store_save() {
         return 1
     fi
     chmod 700 "$STORE_DIR" 2>/dev/null
-    if ! (umask 077 && printf '%s' "$out" >"$STORE_FILE"); then
+    # 先写临时文件再改名，避免其他进程读到写了一半的清单
+    tmp="$STORE_FILE.tmp.$$"
+    if ! (umask 077 && printf '%s' "$out" >"$tmp") || ! mv -f "$tmp" "$STORE_FILE"; then
+        rm -f "$tmp"
         fail "open $STORE_FILE: 写入失败"
         return 1
     fi
@@ -1153,12 +1198,17 @@ refresh_cached_job() {
     cmd_tag="$(latest_cmd_version)"
     c_ok=$?
     ((s_ok != 0 && c_ok != 0)) && return 0
-    store_load || return 0
-    UC_SET=1
-    ((s_ok == 0)) && UC_SOGA="$soga_tag"
-    ((c_ok == 0)) && UC_CMD="$cmd_tag"
-    UC_LAST="$(now_ms)"
-    store_save
+    # 网络请求在锁外完成；重新读取与写回必须在同一把锁内，否则会覆盖期间新增的实例
+    store_lock
+    if store_load; then
+        UC_SET=1
+        ((s_ok == 0)) && UC_SOGA="$soga_tag"
+        ((c_ok == 0)) && UC_CMD="$cmd_tag"
+        UC_LAST="$(now_ms)"
+        store_save
+    fi
+    store_unlock
+    return 0
 }
 
 update_notice() {
