@@ -115,6 +115,7 @@ func pUbOA95m8Gea(archive, destination string) error {
 	}
 	defer gzipReader.Close()
 	reader := tar.NewReader(gzipReader)
+	root := path.Clean(destination)
 	for {
 		header, err := reader.Next()
 		if err == io.EOF {
@@ -123,7 +124,11 @@ func pUbOA95m8Gea(archive, destination string) error {
 		if err != nil {
 			return err
 		}
-		target := path.Join(destination, header.Name)
+		target := path.Join(root, header.Name)
+		// 原算法不清理 ../，包内条目可以写到解压目录之外；这里拒绝越界条目。
+		if target != root && !strings.HasPrefix(target, root+"/") {
+			return fmt.Errorf("archive entry %q escapes destination", header.Name)
+		}
 		if strings.HasSuffix(header.Name, "/") {
 			if err = os.MkdirAll(target, 0777); err != nil {
 				return err
@@ -205,6 +210,12 @@ func sameVersion(latest, current string) bool {
 	return strings.TrimPrefix(latest, "v") == strings.TrimPrefix(current, "v")
 }
 
+// shouldUpdate 判断是否执行自动更新：版本不同（忽略 v 前缀）且 Release 发布已满 72 小时。
+// 原判断直接比较 tag 与程序版本，v2.17.2 与 2.17.2 永远不等，会每 24 小时重装一次。
+func shouldUpdate(latest, current string, published, now time.Time) bool {
+	return !sameVersion(latest, current) && now.Sub(published) >= 72*time.Hour
+}
+
 // ZAWxLZe5zfNN 对应 0x1f0cd40 / func1@0x1f17480。
 // 首次检查在 24 小时后；取消上下文停止 ticker，不立即请求版本。
 func ZAWxLZe5zfNN(ctx context.Context) {
@@ -227,8 +238,8 @@ func ZAWxLZe5zfNN(ctx context.Context) {
 					continue
 				}
 				logx.V8GN5Stk(0, "latest version: %v, current version: %v", latest, current)
-				if latest != current && time.Now().Sub(published) >= 72*time.Hour {
-					logx.V8GN5Stk(0, "start update soga version to v%v", latest)
+				if shouldUpdate(latest, current, published, time.Now()) {
+					logx.V8GN5Stk(0, "start update soga version to v%v", strings.TrimPrefix(latest, "v"))
 					g0x1jn(latest)
 				}
 			}

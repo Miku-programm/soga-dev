@@ -212,12 +212,24 @@ func TestNativeArchiveExtractionAndErrorBoundaries(t *testing.T) {
 	if pUbOA95m8Gea(bad, dir) == nil || pUbOA95m8Gea(bad+"missing", dir) == nil {
 		t.Fatal("missing/gzip error")
 	}
-	// 所有路径都在临时根内。原算法没有清理 ../，保留同一目标路径行为。
-	escape := archiveFixture(t, []*tar.Header{{Name: "../sibling", Size: 1}}, []string{"x"})
-	if e := pUbOA95m8Gea(escape, filepath.Join(dir, "child")); e != nil {
+	// 原算法没有清理 ../，条目可以写到解压目录之外；现在越界条目必须报错且不落盘。
+	for _, entry := range []string{"../sibling", "soga/../../sibling", "../child-evil/sibling"} {
+		escape := archiveFixture(t, []*tar.Header{{Name: entry, Size: 1}}, []string{"x"})
+		if e := pUbOA95m8Gea(escape, filepath.Join(dir, "child")); e == nil {
+			t.Fatal("escaping entry accepted:", entry)
+		}
+	}
+	for _, leaked := range []string{"sibling", "child-evil/sibling"} {
+		if _, e := os.Stat(filepath.Join(dir, leaked)); !os.IsNotExist(e) {
+			t.Fatal("escaping entry was written:", leaked, e)
+		}
+	}
+	// 目录内的 .. 只要不越界仍然允许。
+	inside := archiveFixture(t, []*tar.Header{{Name: "soga/nested/../kept", Size: 1}}, []string{"y"})
+	if e := pUbOA95m8Gea(inside, filepath.Join(dir, "child")); e != nil {
 		t.Fatal(e)
 	}
-	if b, e := os.ReadFile(filepath.Join(dir, "sibling")); e != nil || string(b) != "x" {
+	if b, e := os.ReadFile(filepath.Join(dir, "child/soga/kept")); e != nil || string(b) != "y" {
 		t.Fatal(string(b), e)
 	}
 }
@@ -270,6 +282,26 @@ func TestSameVersionIgnoresTagPrefix(t *testing.T) {
 	} {
 		if sameVersion(c.latest, c.current) != c.same {
 			t.Fatal(c)
+		}
+	}
+}
+
+func TestShouldUpdateIgnoresTagPrefixAndWaitsForReleaseAge(t *testing.T) {
+	now := time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC)
+	old, fresh := now.Add(-73*time.Hour), now.Add(-71*time.Hour)
+	for _, c := range []struct {
+		latest, current string
+		published       time.Time
+		want            bool
+	}{
+		{"v2.17.2", "2.17.2", old, false}, // 同一版本：原实现会在这里每 24 小时重装。
+		{"2.17.2", "2.17.2", old, false},
+		{"v2.17.3", "2.17.2", old, true},
+		{"v2.17.3", "2.17.2", fresh, false}, // 发布未满 72 小时。
+		{"v2.17.3", "2.17.2", time.Time{}, true},
+	} {
+		if got := shouldUpdate(c.latest, c.current, c.published, now); got != c.want {
+			t.Fatal(c.latest, c.current, c.published, got)
 		}
 	}
 }
